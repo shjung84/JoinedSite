@@ -1,7 +1,7 @@
 {
   "name": "joinedsite",
   "productName": "JoinedSite",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "가입한 사이트 정리 로컬 앱",
   "private": true,
   "scripts": {
