@@ -10,6 +10,12 @@
 
 > **지원 환경: Apple Silicon(M1 이상) 맥, macOS 14 이상.** Intel 맥은 지원하지 않음.
 
+![대시보드](docs/dashboard.png)
+
+![전체 사이트 목록](docs/sites.png)
+
+<sub>스크린샷은 예시 데이터</sub>
+
 ## 기능
 
 - 계정 여러 개 추가 (메일·카카오·네이버 섞어서)
