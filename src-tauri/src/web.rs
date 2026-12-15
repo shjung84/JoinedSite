@@ -179,6 +179,7 @@ fn make_window(app: &AppHandle, id: &str, prefix: &str, url: &str, visible: bool
         })
         .build()
         .map_err(|e| e.to_string())?;
+    let _ = w.with_webview(|pw| crate::dialogs::install(pw.inner()));
     w.on_window_event(move |e| {
         if let WindowEvent::Destroyed = e {
             let _ = t3.send(Ev::Closed);

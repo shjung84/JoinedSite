@@ -1,3 +1,4 @@
+mod dialogs;
 mod imap;
 mod web;
 
