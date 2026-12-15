@@ -8,6 +8,8 @@
 
 모든 데이터는 이 맥 안에만 저장되고, 외부 서버로 보내지 않음.
 
+> **지원 환경: Apple Silicon(M1 이상) 맥, macOS 14 이상.** Intel 맥은 지원하지 않음.
+
 ## 기능
 
 - 계정 여러 개 추가 (메일·카카오·네이버 섞어서)
@@ -18,20 +20,37 @@
 - 메일 가입 사이트는 이름을 누르면 `도메인 회원탈퇴` 검색이 열림
 - 카카오·네이버는 이름을 누르면 그 계정으로 로그인된 창에서 연결 해제·철회 화면이 열림
 
-## 설치 (직접 빌드)
+## 설치
 
-필요한 것: macOS 14 이상, [Node.js](https://nodejs.org) 20 이상, [Rust](https://rustup.rs)
+### 다운로드
+
+1. [Releases](https://github.com/shjung84/JoinedSite/releases)에서 `JoinedSite_<버전>_aarch64.dmg` 받기
+2. dmg 열고 `JoinedSite`를 `Applications`로 끌어다 놓기
+3. 처음 실행하면 "확인되지 않은 개발자" 경고가 뜸 (Apple 개발자 서명이 없는 앱이라서)
+   - **시스템 설정 → 개인정보 보호 및 보안** 맨 아래 **"그래도 열기"** 클릭
+   - 그래도 "손상되었기 때문에 열 수 없습니다"가 뜨면 터미널에서:
+
+     ```bash
+     xattr -cr /Applications/JoinedSite.app
+     ```
+
+Intel 맥용 빌드는 제공하지 않음. 직접 빌드는 될 수도 있지만 테스트하지 않았음.
+
+### 직접 빌드
+
+필요한 것: Apple Silicon 맥, macOS 14 이상, [Node.js](https://nodejs.org) 20 이상, [Rust](https://rustup.rs)
 
 ```bash
-git clone https://github.com/<you>/JoinedSite.git
+git clone https://github.com/shjung84/JoinedSite.git
 cd JoinedSite
 npm install
 npm run dist
 ```
 
-빌드 결과: `src-tauri/target/release/bundle/macos/JoinedSite.app`
+빌드 결과:
 
-서명되지 않은 앱이라 처음 열 때 "확인되지 않은 개발자" 경고가 뜸. Finder에서 **우클릭 → 열기**로 실행.
+- 앱: `src-tauri/target/release/bundle/macos/JoinedSite.app`
+- dmg: `src-tauri/target/release/bundle/dmg/JoinedSite_<버전>_<아키텍처>.dmg`
 
 개발 모드로 띄우려면 `npm run dev`.
 
