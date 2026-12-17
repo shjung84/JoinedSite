@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { CATS, accName, api, isCand, isMaybe, kept } from '../lib.js';
+import { CATS, accName, api, hidden, isCand, isMaybe, kept, visible } from '../lib.js';
 
 export default function Sidebar({ snap, view, progress, go, onAddAccount, onAccountMenu }) {
-  const { rows, accounts } = snap;
+  const { accounts } = snap;
+  const rows = visible(snap.rows);
+  const hiddenCnt = snap.rows.filter(hidden).length;
   const nav = [
     ['dash', 'all', '◉', '대시보드', ''],
     ['list', 'all', '☰', '전체 사이트', rows.length],
     ['list', 'cand', '⚑', '정리 후보', rows.filter(isCand).length],
     ['list', 'keep', '★', '유지', rows.filter(kept).length],
-    ['list', 'maybe', '?', '애매', rows.filter(isMaybe).length]
+    ['list', 'maybe', '?', '애매', rows.filter(isMaybe).length],
+    ...(hiddenCnt ? [['list', 'hidden', '⊘', '숨김', hiddenCnt]] : [])
   ];
   const cats = CATS.map(c => [c, rows.filter(r => r.category === c).length]).filter(([, n]) => n);
   const [open, setOpen] = useState(() => localStorage.getItem('accOpen') !== '0');

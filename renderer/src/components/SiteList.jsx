@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CATS, KIND_LABEL, api, filterTitle, isMaybe, kept, matchFilter } from '../lib.js';
+import { CATS, KIND_LABEL, api, filterTitle, hidden, isMaybe, kept, matchFilter } from '../lib.js';
 
 export default function SiteList({ snap, filter, setMark, onManual, onAccountMenu }) {
   const [q, setQ] = useState('');
@@ -21,7 +21,17 @@ export default function SiteList({ snap, filter, setMark, onManual, onAccountMen
   return (
     <section className="view">
       <header className="list-head">
-        <h2>{filterTitle(filter, snap.accounts)}</h2>
+        <div className="title">
+          {acc && (
+            <button
+              className={'refresh' + (acc.running ? ' busy' : '')}
+              title={acc.running ? '스캔 중' : '이 계정 다시 스캔'}
+              disabled={acc.running}
+              onClick={() => api.scan(acc.id)}
+            ><span className="ico">↻</span></button>
+          )}
+          <h2>{filterTitle(filter, snap.accounts)}</h2>
+        </div>
         <div className="ctrls">
           <input id="q" placeholder="검색" value={q} onChange={e => setQ(e.target.value)} />
           <select value={cat} onChange={e => setCat(e.target.value)}>
@@ -43,7 +53,7 @@ export default function SiteList({ snap, filter, setMark, onManual, onAccountMen
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th className="star" /><th>서비스</th><th>계정</th><th className="cat">카테고리</th><th>비고</th><th /></tr>
+            <tr><th className="star" /><th className="hide" /><th>서비스</th><th>계정</th><th className="cat">카테고리</th><th>비고</th><th /></tr>
           </thead>
           <tbody>
             {rows.map(r => <Row key={r.id} r={r} accounts={snap.accounts} setMark={setMark} />)}
@@ -76,6 +86,13 @@ function Row({ r, accounts, setMark }) {
           title={kept(r) ? '유지 해제' : '유지'}
           onClick={() => setMark(r.id, { status: kept(r) ? 'none' : 'keep' })}
         >{kept(r) ? '★' : '☆'}</button>
+      </td>
+      <td className="hide">
+        <button
+          className={'hide-btn' + (hidden(r) ? ' on' : '')}
+          title={hidden(r) ? '숨김 해제' : '숨김 (목록·개수·정리 후보에서 뺌)'}
+          onClick={() => setMark(r.id, { status: hidden(r) ? 'none' : 'hide' })}
+        >{hidden(r) ? '↩' : '✕'}</button>
       </td>
       <td className="name">
         <a onClick={() => open(main, r.source === 'naver' && main === r.manage ? r.name : '')} title={r.source === 'email' ? '탈퇴 방법 검색' : ''}>{r.name}</a>

@@ -1,7 +1,8 @@
-import { CAND_LABEL, CATS, KIND_LABEL, ago, isCand, kept } from '../lib.js';
+import { CAND_LABEL, CATS, KIND_LABEL, ago, isCand, kept, visible } from '../lib.js';
 
 export default function Dashboard({ snap, progress, go }) {
-  const { rows, accounts } = snap;
+  const { accounts } = snap;
+  const rows = visible(snap.rows);
   const running = accounts.filter(a => a.running);
   const bySrc = k => rows.filter(r => r.source === k).length;
   const cats = CATS.map(c => [c, rows.filter(r => r.category === c).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);

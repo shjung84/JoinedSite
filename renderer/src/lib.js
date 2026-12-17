@@ -8,6 +8,8 @@ export const LIST_URL = {
 import * as core from './core.js';
 export const api = core;
 export const kept = r => r.mark.status === 'keep';
+export const hidden = r => r.mark.status === 'hide';
+export const visible = rows => rows.filter(r => !hidden(r));
 export const isMaybe = r => r.source === 'email' && r.sure === false;
 export const isCand = r => !!r.cand && !kept(r);
 export const CAND_LABEL = { dead: '문 닫음', game: '카카오 게임 연결', old: '3년 이상 이용 없음' };
@@ -22,6 +24,8 @@ export function ago(iso) {
 }
 
 export function matchFilter(r, f) {
+  if (f === 'hidden') return hidden(r);
+  if (hidden(r)) return false;
   if (f === 'cand') return isCand(r);
   if (f === 'keep') return kept(r);
   if (f === 'maybe') return isMaybe(r);
@@ -37,6 +41,7 @@ export function filterTitle(f, accounts) {
   if (f === 'cand') return '정리 후보';
   if (f === 'keep') return '유지';
   if (f === 'maybe') return '애매한 사이트';
+  if (f === 'hidden') return '숨긴 사이트';
   if (f.startsWith('flag:')) return '정리 후보 · ' + CAND_LABEL[f.slice(5)];
   if (f.startsWith('cat:')) return f.slice(4);
   if (f.startsWith('src:')) return KIND_LABEL[f.slice(4)];

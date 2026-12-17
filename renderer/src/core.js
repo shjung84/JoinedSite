@@ -24,6 +24,7 @@ function build() {
     for (const r of data.records[acc.id] || []) {
       const id = acc.id + '|' + r.key;
       const category = r.category || categorize(r.name, r.domain);
+      const cand = candidate({ ...r, category });
       rows.push({
         ...r,
         id,
@@ -31,7 +32,8 @@ function build() {
         source: acc.kind,
         accountLabel: acc.label,
         category,
-        cand: candidate({ ...r, category }),
+        // 애매 메일은 가입 여부 불확실 → 오래됨 판정 제외
+        cand: acc.kind === 'email' && r.sure === false && cand?.flag === 'old' ? null : cand,
         mark: data.marks[id] || { status: 'none' }
       });
     }
@@ -45,7 +47,8 @@ function build() {
       mark: data.marks[id] || { status: 'none' }
     });
   }
-  const accounts = data.accounts.map(a => ({ ...a, running: running.has(a.id), count: (data.records[a.id] || []).length }));
+  const shown = id => rows.filter(r => r.accountId === id && r.mark.status !== 'hide').length;
+  const accounts = data.accounts.map(a => ({ ...a, running: running.has(a.id), count: shown(a.id) }));
   return { accounts, rows };
 }
 
@@ -192,6 +195,7 @@ export const scan = id => (id ? scanAccount(id) : scanAll());
 export async function setMark({ id, status }) {
   data.marks[id] = { status, updated: new Date().toISOString() };
   await save();
+  emit();
 }
 
 export async function addManual({ name, url, category }) {
