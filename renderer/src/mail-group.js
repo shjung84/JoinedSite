@@ -21,6 +21,30 @@ const SHARED = new Set(['cafe24shop.com', 'cafe24.com', 'godo.co.kr', 'makeshop.
 // 결제대행사 등 가입 사이트가 아닌 발신자
 const SKIP = new Set(['google.com', 'accounts.google.com', 'kcp.co.kr', 'nicepg.co.kr', 'easypay.co.kr', 'inicis.com', 'kginicis.com', 'tosspayments.com', 'danal.co.kr', 'ksnet.co.kr', 'settlebank.co.kr', 'kicc.co.kr']);
 
+// 같은 회사 도메인 묶음: [대표 도메인, 표시 이름, 같은 회사 도메인...]
+const SAME_COMPANY = [
+  ['accor.com', 'Accor (ALL)', 'all.com', 'accorhotels.com'],
+  ['marriott.com', 'Marriott Bonvoy', 'marriottbonvoy.com', 'email-marriott.com'],
+  ['hilton.com', 'Hilton', 'hiltonhonors.com'],
+  ['ihg.com', 'IHG', 'ihgrewardsclub.com'],
+  ['hyatt.com', 'Hyatt', 'worldofhyatt.com'],
+  ['expedia.com', 'Expedia', 'expediamail.com'],
+  ['trip.com', 'Trip.com', 'ctrip.com'],
+  ['coupang.com', '쿠팡', 'coupangeats.com', 'coupangplay.com'],
+  ['uber.com', 'Uber', 'ubereats.com'],
+  ['facebook.com', 'Facebook', 'facebookmail.com'],
+  ['x.com', 'X (Twitter)', 'twitter.com'],
+  ['discord.com', 'Discord', 'discordapp.com'],
+  ['steampowered.com', 'Steam', 'steamcommunity.com'],
+  ['epicgames.com', 'Epic Games', 'unrealengine.com'],
+  ['riotgames.com', 'Riot Games', 'leagueoflegends.com'],
+  ['nexon.com', '넥슨', 'nexon.co.kr'],
+  ['netmarble.com', '넷마블', 'netmarble.net'],
+  ['nc.com', 'NC', 'ncsoft.com', 'plaync.com']
+];
+const ALIAS = new Map(SAME_COMPANY.flatMap(([main, , ...rest]) => rest.map(d => [d, main])));
+const BRAND = new Map(SAME_COMPANY.map(([main, name]) => [main, name]));
+
 function registrable(host) {
   const p = host.toLowerCase().split('.');
   if (p.length <= 2) return p.join('.');
@@ -40,12 +64,18 @@ const SURE_WORDS = [
 ].map(w => w.toLowerCase());
 
 const AD = /^\s*[\[(（]\s*광고\s*[\])）]/;
+// 입점·제휴 같은 영업 메일
+const PITCH = /입점|제휴\s?(제안|문의)|협업\s?(제안|문의)|광고\s?(제안|문의)|마케팅\s?제안|제안\s?드립|partnership|collaboration|sponsorship/i;
+// 가입 증거가 아닌 직함 호칭
+const TITLE_NIM = /(운영자|담당자|대표|관리자|사장|원장|매니저|팀장|실장|이사|선생|교수|작가|크리에이터|블로거|유튜버)\s?님/g;
 
-// 광고 표시 메일은 제외, 나머지는 가입 단어나 이름 호칭(OO님) 있으면 확실
+const isAd = subject => AD.test(subject || '') || PITCH.test(subject || '');
+
+// 광고·영업 메일은 제외, 나머지는 가입 단어나 이름 호칭(OO님) 있으면 확실
 const isSure = subject => {
   const s = (subject || '').toLowerCase();
-  if (!s || AD.test(s)) return false;
-  return SURE_WORDS.some(w => s.includes(w)) || /\S\s?님/.test(s);
+  if (!s || isAd(s)) return false;
+  return SURE_WORDS.some(w => s.includes(w)) || /\S\s?님/.test(s.replace(TITLE_NIM, ''));
 };
 
 // 발신자 기준으로 사이트 묶기
@@ -54,7 +84,8 @@ function groupMessages(msgs, self) {
   for (const m of msgs) {
     const addr = (m.from?.address || '').toLowerCase();
     if (!addr || addr === self.toLowerCase()) continue;
-    const dom = registrable(addr.split('@')[1] || '');
+    const raw = registrable(addr.split('@')[1] || '');
+    const dom = ALIAS.get(raw) || raw;
     if (!dom || SKIP.has(dom)) continue;
     const name = (m.from?.name || '').replace(/["']/g, '').trim();
     let key, site;
@@ -70,7 +101,7 @@ function groupMessages(msgs, self) {
     }
     if (m.subject && (!g.subject || (d && g.date && d > g.date))) g.subject = m.subject;
     if (d && (!g.date || d > g.date)) g.date = d;
-    if (m.bulk || AD.test(m.subject || "")) g.bulk++;
+    if (m.bulk || isAd(m.subject)) g.bulk++;
     g.count++;
     groups.set(key, g);
   }
@@ -80,7 +111,7 @@ function groupMessages(msgs, self) {
     // 개인 메일 주소는 가입 신호 없으면 사람으로 보고 제외
     if (g.free && !sure) continue;
     const top = Object.entries(g.names).sort((a, b) => b[1] - a[1])[0];
-    const name = top ? top[0] : (g.domain || g.key);
+    const name = BRAND.get(g.domain) || (top ? top[0] : (g.domain || g.key));
     const link = g.domain ? 'https://' + g.domain : 'https://www.google.com/search?q=' + encodeURIComponent(name);
     const why = g.bulk === g.count ? `광고·뉴스레터만 ${g.count}통` : `메일 ${g.count}통`;
     out.push({
